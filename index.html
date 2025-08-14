@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Document</title>
+        <link
+            rel="stylesheet"
+            href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/css/bootstrap.min.css"
+        />
+        <link rel="stylesheet" href="./style.css" />
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.5/dist/js/bootstrap.bundle.min.js"></script>
+    </head>
+    <body>
+        <nav class="navbar bg-body-tertiary">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="#">Cocktail search</a>
+            </div>
+        </nav>
+
+        <div class="container">
+            <form class="search-block d-flex">
+                <div class="form-floating mb-3 search-input">
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="floatingInput"
+                        placeholder="Cocktail name"
+                    />
+                    <label for="floatingInput">Cocktail name</label>
+                </div>
+                <button type="submit" class="btn btn-primary search-btn">
+                    Find
+                </button>
+            </form>
+            <div class="cocktail-cards"></div>
+            <div id="preloader">
+                <div class="lds-roller">
+                    <div></div>
+                    <div></div>
+                    <div></div>
+                    <div></div>
+                    <div></div>
+                    <div></div>
+                    <div></div>
+                    <div></div>
+                </div>
+            </div>
+        </div>
+        <script>
+            const run = async () => {
+                const container = document.querySelector(".container");
+                const formEl = document.querySelector(".search-block");
+                const inputEl = document.querySelector("#floatingInput");
+                const cocktailCards = document.querySelector(".cocktail-cards");
+                const preloader = document.querySelector("#preloader");
+
+                const url =
+                    "https://www.thecocktaildb.com/api/json/v1/1/search.php?s=";
+
+                preloader.style.display = "none";
+
+                const clearPage = () => {
+                    preloader.style.display = "none";
+                    inputEl.value = "";
+                };
+                const addIngredients = (obj, ingredientsBlock) => {
+                    for (let i = 1; i < 16; i++) {
+                        const ingredient = "strIngredient" + i;
+                        const measure = "strMeasure" + i;
+
+                        if (!obj[ingredient]) {
+                            break;
+                        }
+                        const ingredientEl = document.createElement("div");
+                        const ingredientImg = document.createElement("image");
+                        const ingredientP = document.createElement("p");
+
+                        ingredientEl.style.display = "flex";
+                        ingredientEl.style.marginBottom = "20px";
+                        ingredientEl.style.alignItems = "center";
+
+                        ingredientImg.style.height = "50px";
+                        ingredientImg.style.width = "50px";
+
+                        ingredientP.style.margin = "0";
+
+                        ingredientImg.setAttribute(
+                            "src",
+                            `https://www.thecocktaildb.com/images/ingredients/${obj[ingredient]}-small.png`
+                        );
+                        let string = "";
+
+                        !obj[measure]
+                            ? (string = `${obj[ingredient]}`)
+                            : (string = `${obj[ingredient]} (${obj[measure]})`);
+
+                        ingredientP.innerText = string;
+                        ingredientEl.appendChild(ingredientImg);
+                        ingredientEl.appendChild(ingredientP);
+                        ingredientsBlock.appendChild(ingredientEl);
+                    }
+                };
+
+                formEl.addEventListener("submit", async (event) => {
+                    event.preventDefault();
+
+                    if (!inputEl.value) return alert("Input is empty!");
+
+                    cocktailCards.remove();
+                    preloader.style.display = "block";
+
+                    const responseJson = await fetch(`${url}${inputEl.value}`);
+                    const result = await responseJson.json();
+                    if (!result.drinks || result.drinks === "no data found") {
+                        alert("Cocktails not found!");
+                        clearPage();
+                        return;
+                    }
+                    cocktailCards.innerHTML = "";
+
+                    result.drinks.forEach((drink) => {
+                        const cocktailCard = document.createElement("div");
+                        const modalBlockInfo = document.createElement("div");
+                        const ingredientsBlock = document.createElement("div");
+
+                        addIngredients(drink, ingredientsBlock);
+
+                        cocktailCard.setAttribute("data-bs-toggle", "modal");
+                        cocktailCard.setAttribute(
+                            "data-bs-target",
+                            `#staticBackdrop${drink.idDrink}`
+                        );
+
+                        modalBlockInfo.innerHTML = `
+                            <div
+                                class="modal fade"
+                                id="staticBackdrop${drink.idDrink}"
+                                data-bs-backdrop="static"
+                                data-bs-keyboard="false"
+                                tabindex="-1"
+                                aria-labelledby="staticBackdropLabel"
+                                aria-hidden="true"
+                            >
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h1
+                                                class="modal-title fs-3"
+                                                id="staticBackdropLabel"
+                                            >
+                                                Cocktail info
+                                            </h1>
+                                            <button
+                                                type="button"
+                                                class="btn-close"
+                                                data-bs-dismiss="modal"
+                                                aria-label="Close"
+                                            ></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <h3 class="fs-4">${drink.strDrink}</h3>
+                                            <h3 class="fs-5">Ingredients:</h3>
+                                            ${ingredientsBlock.innerHTML}
+                                            <h3 class="fs-5">Instructions:</h3>
+                                            <p>${drink.strInstructions}</p>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button
+                                                type="button"
+                                                class="btn btn-secondary"
+                                                data-bs-dismiss="modal"
+                                            >
+                                                Close
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        cocktailCard.innerHTML = `
+                        <div class="card" style="width: 18rem">
+                            <img src="${drink.strDrinkThumb}" class="card-img-top" alt="${drink.strDrink}" />
+                            <div class="card-body">
+                                <h5 class="card-title">${drink.strDrink}</h5>
+                            </div>
+                        </div>
+                        `;
+
+                        document.body.appendChild(modalBlockInfo);
+                        cocktailCards.appendChild(cocktailCard);
+                    });
+
+                    clearPage();
+                    container.appendChild(cocktailCards);
+                });
+            };
+            run().catch((e) => {
+                alert("error", e);
+            });
+        </script>
+    </body>
+</html>
